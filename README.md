@@ -66,8 +66,8 @@ Python 3.12 or newer, in the same network as the inverter:
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows, Git Bash: source .venv/Scripts/activate
-pip install -e "collector[dev]"
-python -m collector.probe --host 192.0.2.10
+pip install -e ".[dev]"
+pv-insight probe --host 192.0.2.10
 ```
 
 `192.0.2.10` is a placeholder for the inverter's address.

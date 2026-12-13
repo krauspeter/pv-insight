@@ -1,7 +1,7 @@
 import pytest
 
-from collector.probe import REGISTERS, RegisterSpec, decode
-from collector.units import combine_u32, registers_to_ascii, to_signed32
+from pv_insight.probe import REGISTERS, RegisterSpec, decode
+from pv_insight.units import combine_u32, registers_to_ascii, to_signed32
 
 
 def test_combine_u32_low_word_first() -> None:
@@ -23,7 +23,7 @@ def test_decode_scaled_u16() -> None:
     assert decode(spec, [875]) == "87.5 %"
 
 
-def test_decode_s32_export_is_negative() -> None:
+def test_decode_s32_negative_value() -> None:
     spec = RegisterSpec("Grid", 0, 2, "s32", unit="W")
     # -1500 W as two's complement, low word first
     raw = (-1500) & 0xFFFFFFFF
