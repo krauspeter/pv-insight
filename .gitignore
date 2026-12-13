@@ -6,6 +6,9 @@
 *.key
 secrets/
 
+# --- Private notes with device data -----------------------------------
+*-projektstand.md
+
 # --- Python ----------------------------------------------------------
 __pycache__/
 *.py[cod]
