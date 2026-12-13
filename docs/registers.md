@@ -1,39 +1,60 @@
 # Inverter registers
 
-Input registers (function code 0x04) that the probe reads from the Sungrow SH10T. Addresses are
-0-based, as used by pymodbus; Sungrow's document counts from 1. In 32-bit values the low word comes
-first.
+Input registers (function code 0x04) of the Sungrow SH10T that the probe reads and the logger will
+store. Addresses are 0-based, as used by pymodbus; Sungrow's document counts from 1. In 32-bit values
+the low word comes first.
 
-The source of truth for addresses and scaling is the register table in
-[`probe.py`](../src/pv_insight/probe.py). This page records what has been checked.
+The source of truth for addresses, scaling and columns is the register table in
+[`registers.py`](../src/pv_insight/registers.py). This page records where the addresses come from and
+what has been checked.
 
 | Address | Value | Type | Checked on the inverter |
 | --- | --- | --- | --- |
-| 4989 | Serial number | ASCII, 10 registers | Never log or commit the value |
-| 4999 | Device type code | u16 | – |
+| 4989 | Serial number | ASCII, 10 registers | Only read with `--show-serial`; never log or commit the value |
+| 4999 | Device type code | u16 | – (only shown by the probe, not stored) |
+| 5010, 5012 | MPPT 1 and 2 voltage | u16, 0.1 V | – |
+| 5011, 5013 | MPPT 1 and 2 current | u16, 0.1 A | – |
 | 5016 | PV power (DC, total) | u32, W | Plausible at night (zero); daytime check is open |
-| 13000 | Operating state | u16 | Meaning is open, possibly a bit field |
+| 5213 | Battery power | s32, W | – |
+| 12999 | Operating state | u16, code | – |
+| 13000 | Power flow status | u16, bit field | Answers; meaning of the bits is open |
 | 13001 | PV yield today | u16, 0.1 kWh | ✅ matches the inverter's web UI |
+| 13002 | PV yield total | u32, 0.1 kWh | – |
 | 13007 | House consumption | s32, W | Plausible |
 | 13009 | Grid power | s32, W | Sign is open: export or import? |
-| 13021 | Battery power | u16, W | Unsigned, so the direction must come from another register or bit |
 | 13022 | Battery charge level | u16, 0.1 % | Plausible |
+| 13023 | Battery state of health | u16, 0.1 % | – |
+| 13024 | Battery temperature | s16, 0.1 °C | – |
+| 13025, 13026 | Battery discharge today, total | u16 / u32, 0.1 kWh | – |
+| 13035, 13036 | Grid import today, total | u16 / u32, 0.1 kWh | – |
+| 13039, 13040 | Battery charge today, total | u16 / u32, 0.1 kWh | – |
+| 13044, 13045 | Feed-in today, total | u16 / u32, 0.1 kWh | – |
 
-Based on one reading at night in November 2026.
+The checks are based on one reading at night in November 2026. "–" means: not read on the SH10T yet.
+
+The probe reads these registers in three blocks (4999–5017, 5213–5214, 12999–13046). If the inverter
+refuses a block, the probe says so and reads its values one by one to find the missing register.
 
 ## Hints from an open-source integration
 
 Taken on 2026-12-13 from the register list of
 [mkaiser/Sungrow-SHx-Inverter-Modbus-Home-Assistant](https://github.com/mkaiser/Sungrow-SHx-Inverter-Modbus-Home-Assistant).
-**Not checked on the SH10T yet.**
+All rows marked "–" come from there. **Not checked on the SH10T yet.**
 
 - **13009 grid power:** positive while exporting, negative while importing.
-- **13021 battery power:** the sign depends on the firmware. The integration uses **5213** (s32, W)
-  instead: negative while charging, positive while discharging.
+- **5213 battery power:** negative while charging, positive while discharging. It replaces **13021**,
+  whose sign depends on the firmware. On the SH10T, 13021 answered with an unsigned value.
 - **13000** is the power flow status. The operating state ("running state") is at **12999**.
+- **Power flow status bits:** 0 PV produces, 1 battery charges, 2 battery discharges, 3 house
+  consumes, 4 feed-in, 5 grid import, 7 negative house consumption.
+- **Feed-in and battery charge** exist twice: in total (used here, so that they match grid power and
+  battery power) and only the share from PV (13004, 13005 and 13011, 13012).
+- **Value not available:** some registers answer with a marker instead of an error, 0x7FFFFFFF for
+  13007 and 13009. The probe shows "not available"; the logger must store such a value as empty.
 
 In the database, positive always means "supplies the house" (see [CONTEXT.md](../CONTEXT.md)). Grid
-power therefore has to be inverted when reading, battery power from 5213 does not.
+power therefore has to be inverted when reading, battery power from 5213 does not. The probe shows
+both as the inverter sends them.
 
 ## To do
 
@@ -42,4 +63,5 @@ power therefore has to be inverted when reading, battery power from 5213 does no
 - Read the values during the day, while exporting and while charging the battery, and settle the
   signs. Until then the logger should store raw values as well, so that nothing is lost.
 - Decode the operating state (12999) and the power flow status (13000).
-- Check with the probe which of the registers planned for the logger the SH10T answers.
+- Check with the probe which of the registers marked "–" the SH10T answers
+  ([#7](https://github.com/krauspeter/pv-insight/issues/7)).

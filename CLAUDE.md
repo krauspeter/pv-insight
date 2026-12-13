@@ -17,8 +17,8 @@ Explain new concepts briefly in German, so that Peter can explain them in interv
 ## Layout
 
 - `src/pv_insight/` – the Python package; `cli.py` is the command-line program with one subcommand
-  per task, e.g. `pv-insight probe`
-- `tests/` – tests for the package
+  per task, e.g. `pv-insight probe`; `registers.py` is the only place that defines registers
+- `tests/` – tests for the package; `simulated_inverter.py` is a Modbus TCP server for tests
 - `ml/`, `demo/`, `dashboards/` – planned, see the README in each folder
 - `docs/adr/` – decisions
 - `docs/roadmap.md` – state and next steps; update it after every finished step
