@@ -55,8 +55,9 @@ Not planned: writing to the inverter, electricity prices, an own app.
 
 ## Next steps
 
-1. Merge the open pymodbus update
-2. Move `collector/` into the package `pv_insight`
+1. Extend the probe to all registers planned for v0.1
+   ([#6](https://github.com/krauspeter/pv-insight/issues/6))
+2. Check on the SH10T which of them answer ([#7](https://github.com/krauspeter/pv-insight/issues/7))
 3. Build the logger as described in the spec ([#3](https://github.com/krauspeter/pv-insight/issues/3))
 
 ## Open questions

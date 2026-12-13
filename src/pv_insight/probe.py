@@ -4,7 +4,7 @@ Checks whether the inverter answers on Modbus TCP and prints a few known values.
 It only uses "read input registers" (function code 0x04) - it never writes anything.
 
 Usage (Git Bash, venv active):
-    python -m collector.probe --host 192.0.2.10
+    pv-insight probe --host 192.0.2.10
 
 Register addresses follow the Sungrow "Communication Protocol of Residential Hybrid
 Inverter" as used by the open-source integrations for the SH series. The protocol
@@ -16,11 +16,10 @@ for the SH10T.
 from __future__ import annotations
 
 import argparse
-import sys
 from dataclasses import dataclass
 from typing import Literal
 
-from collector.units import combine_u32, registers_to_ascii, to_signed16, to_signed32
+from pv_insight.units import combine_u32, registers_to_ascii, to_signed16, to_signed32
 
 Kind = Literal["u16", "s16", "u32", "s32", "ascii"]
 
@@ -38,15 +37,15 @@ class RegisterSpec:
 
 
 REGISTERS: tuple[RegisterSpec, ...] = (
-    RegisterSpec("Seriennummer", 4989, 10, "ascii"),
-    RegisterSpec("Gerätetyp-Code", 4999, 1, "u16"),
-    RegisterSpec("PV-Leistung (DC gesamt)", 5016, 2, "u32", unit="W"),
-    RegisterSpec("Betriebszustand (Code)", 13000, 1, "u16"),
-    RegisterSpec("PV-Ertrag heute", 13001, 1, "u16", scale=0.1, unit="kWh"),
-    RegisterSpec("Hausverbrauch", 13007, 2, "s32", unit="W"),
-    RegisterSpec("Netz-Leistung (Einspeisung/Bezug)", 13009, 2, "s32", unit="W"),
-    RegisterSpec("Batterie-Leistung", 13021, 1, "u16", unit="W"),
-    RegisterSpec("Batterie-Ladestand", 13022, 1, "u16", scale=0.1, unit="%"),
+    RegisterSpec("Serial number", 4989, 10, "ascii"),
+    RegisterSpec("Device type code", 4999, 1, "u16"),
+    RegisterSpec("PV power (DC, total)", 5016, 2, "u32", unit="W"),
+    RegisterSpec("Operating state (code)", 13000, 1, "u16"),
+    RegisterSpec("PV yield today", 13001, 1, "u16", scale=0.1, unit="kWh"),
+    RegisterSpec("House consumption", 13007, 2, "s32", unit="W"),
+    RegisterSpec("Grid power", 13009, 2, "s32", unit="W"),
+    RegisterSpec("Battery power", 13021, 1, "u16", unit="W"),
+    RegisterSpec("Battery charge level", 13022, 1, "u16", scale=0.1, unit="%"),
 )
 
 
@@ -73,25 +72,25 @@ def decode(spec: RegisterSpec, registers: list[int]) -> str:
     return f"{number} {spec.unit}".strip()
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Read-only Modbus TCP test for Sungrow inverters")
+def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--host", required=True, help="IP address of the inverter")
     parser.add_argument("--port", type=int, default=502, help="Modbus TCP port (default 502)")
     parser.add_argument("--device-id", type=int, default=1, help="Modbus unit/slave id (default 1)")
     parser.add_argument("--timeout", type=float, default=5.0, help="timeout in seconds")
-    args = parser.parse_args(argv)
 
+
+def run(args: argparse.Namespace) -> int:
     # Imported here so that `decode` can be tested without pymodbus installed.
     from pymodbus.client import ModbusTcpClient
     from pymodbus.exceptions import ModbusException
 
-    print(f"Verbinde mit {args.host}:{args.port} (Device-ID {args.device_id}) ...")
+    print(f"Connecting to {args.host}:{args.port} (device ID {args.device_id}) ...")
     client = ModbusTcpClient(args.host, port=args.port, timeout=args.timeout)
     if not client.connect():
-        print("FEHLER: Keine TCP-Verbindung. IP richtig? Modbus TCP am Wechselrichter aktiv?")
+        print("ERROR: No TCP connection. Is the IP correct? Is Modbus TCP enabled on the inverter?")
         return 2
 
-    print("TCP-Verbindung steht. Lese Register (nur lesend) ...\n")
+    print("TCP connection established. Reading registers (read-only) ...\n")
     ok = 0
     try:
         for spec in REGISTERS:
@@ -101,23 +100,19 @@ def main(argv: list[str] | None = None) -> int:
                     spec.address, count=spec.count, device_id=args.device_id
                 )
             except ModbusException as exc:
-                print(f"  {label}  FEHLER: {exc}")
+                print(f"  {label}  ERROR: {exc}")
                 continue
             if response.isError():
-                print(f"  {label}  keine Antwort / nicht unterstützt ({response})")
+                print(f"  {label}  no answer / not supported ({response})")
                 continue
             raw: list[int] = list(response.registers)
-            print(f"  {label}  {decode(spec, raw):<20} roh={raw}")
+            print(f"  {label}  {decode(spec, raw):<20} raw={raw}")
             ok += 1
     finally:
         client.close()
 
-    print(f"\n{ok} von {len(REGISTERS)} Werten gelesen.")
+    print(f"\n{ok} of {len(REGISTERS)} values read.")
     if ok == 0:
-        print("Verbindung steht, aber keine Antwort: Device-ID (--device-id) oder Port prüfen.")
+        print("Connected, but no answer: check the device ID (--device-id) or the port.")
         return 1
     return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

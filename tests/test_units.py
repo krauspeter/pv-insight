@@ -1,6 +1,6 @@
 import pytest
 
-from collector.units import scale_register, to_signed16
+from pv_insight.units import scale_register, to_signed16
 
 
 def test_scale_register() -> None:

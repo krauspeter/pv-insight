@@ -16,7 +16,9 @@ Explain new concepts briefly in German, so that Peter can explain them in interv
 
 ## Layout
 
-- `collector/` – Modbus collector (own Python package)
+- `src/pv_insight/` – the Python package; `cli.py` is the command-line program with one subcommand
+  per task, e.g. `pv-insight probe`
+- `tests/` – tests for the package
 - `ml/`, `demo/`, `dashboards/` – planned, see the README in each folder
 - `docs/adr/` – decisions
 - `docs/roadmap.md` – state and next steps; update it after every finished step
@@ -27,9 +29,9 @@ Explain new concepts briefly in German, so that Peter can explain them in interv
 Windows + Git Bash. Activate the venv first: `source .venv/Scripts/activate`
 
 ```bash
-pip install -e "collector[dev]"
+pip install -e ".[dev]"
 ruff check . && ruff format --check .
-mypy collector/src
+mypy src
 pytest
 pre-commit run --all-files
 ```

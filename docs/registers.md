@@ -5,7 +5,7 @@ Input registers (function code 0x04) that the probe reads from the Sungrow SH10T
 first.
 
 The source of truth for addresses and scaling is the register table in
-[`probe.py`](../collector/src/collector/probe.py). This page records what has been checked.
+[`probe.py`](../src/pv_insight/probe.py). This page records what has been checked.
 
 | Address | Value | Type | Checked on the inverter |
 | --- | --- | --- | --- |
