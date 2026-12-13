@@ -7,7 +7,7 @@ name = "pv-insight"
 version = "0.1.0"
 description = "Reads a Sungrow hybrid inverter via Modbus TCP and makes the PV data visible"
 requires-python = ">=3.12"
-dependencies = ["pymodbus>=3.16.3,<4"]
+dependencies = ["psycopg[binary]>=3.3.10,<4", "pymodbus>=3.16.3,<4"]
 
 [project.optional-dependencies]
 dev = ["ruff", "mypy", "pytest"]
@@ -17,6 +17,9 @@ pv-insight = "pv_insight.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+pv_insight = ["migrations/*.sql"]
 
 [tool.ruff]
 line-length = 100
@@ -32,3 +35,8 @@ strict = true
 # pymodbus has no type hints on connect()/close(); allow calls into it,
 # our own code stays fully strict.
 untyped_calls_exclude = ["pymodbus"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Show why tests were skipped (e.g. no Docker for the database tests).
+addopts = "-ra"

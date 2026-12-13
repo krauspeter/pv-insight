@@ -67,7 +67,7 @@ def test_probe_shows_converted_values_and_raw_words(capsys: pytest.CaptureFixtur
         "PV yield today [13001] 12.3 kWh raw=[123]",
         "PV yield total [13002] 10000.0 kWh raw=[34464, 1]",
         "House consumption [13007] -10 W raw=[65526, 65535]",
-        "Grid power [13009] -200 W raw=[65336, 65535]",
+        "Grid power [13009] 200 W raw=[65336, 65535]",  # the inverter sends import as negative
         "Battery charge level [13022] 87.5 % raw=[875]",
         "Battery state of health [13023] 99.0 % raw=[990]",
         "Battery temperature [13024] -3.5 °C raw=[65501]",

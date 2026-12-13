@@ -57,7 +57,12 @@ Not planned: writing to the inverter, electricity prices, an own app.
 
 1. Check with the probe which of the registers planned for v0.1 the SH10T answers
    ([#7](https://github.com/krauspeter/pv-insight/issues/7))
-2. Build the logger as described in the spec ([#3](https://github.com/krauspeter/pv-insight/issues/3))
+2. Extend the logger, which stores the first five values, to the full set
+   ([#9](https://github.com/krauspeter/pv-insight/issues/9)), outages
+   ([#10](https://github.com/krauspeter/pv-insight/issues/10)) and the heartbeat
+   ([#11](https://github.com/krauspeter/pv-insight/issues/11))
+3. Publish the container image ([#12](https://github.com/krauspeter/pv-insight/issues/12)) and start the
+   logger on the home server
 
 ## Open questions
 

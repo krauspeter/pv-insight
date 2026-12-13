@@ -10,7 +10,7 @@ from pymodbus.client import ModbusTcpClient
 from pymodbus.constants import ExcCodes
 from pymodbus.exceptions import ModbusException
 
-from pv_insight.registers import RegisterSpec
+from pv_insight.registers import RegisterSpec, to_value
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,11 @@ class Reading:
     spec: RegisterSpec
     words: list[int] | None
     error: str = ""
+
+    @property
+    def value(self) -> float | None:
+        """Converted value; `None` if there is no answer or the inverter has no value."""
+        return None if self.words is None else to_value(self.spec, self.words)
 
 
 def group_into_blocks(specs: Sequence[RegisterSpec]) -> list[list[RegisterSpec]]:
@@ -44,23 +49,28 @@ def group_into_blocks(specs: Sequence[RegisterSpec]) -> list[list[RegisterSpec]]
 
 
 def read_values(
-    client: ModbusTcpClient, specs: Sequence[RegisterSpec], device_id: int
+    client: ModbusTcpClient,
+    specs: Sequence[RegisterSpec],
+    device_id: int,
+    *,
+    split_refused: bool,
 ) -> list[Reading]:
     """Read all values once, sorted by address.
 
-    The inverter refuses a whole block if it does not know one register in it. The values of
-    such a block are then read one by one, to find out which of them is missing. There is no
+    The inverter refuses a whole block if it does not know one register in it. With
+    `split_refused` the values of such a block are then read one by one, to find out which of
+    them is missing; this costs many requests, so it is not for repeated use. There is no
     second attempt if the inverter is busy or does not answer at all, to keep the load on it
     low. This needs a client with `retries=0`.
     """
     readings: list[Reading] = []
     for block in group_into_blocks(specs):
-        readings.extend(_read_block(client, block, device_id))
+        readings.extend(_read_block(client, block, device_id, split_refused))
     return readings
 
 
 def _read_block(
-    client: ModbusTcpClient, block: list[RegisterSpec], device_id: int
+    client: ModbusTcpClient, block: list[RegisterSpec], device_id: int, split_refused: bool
 ) -> list[Reading]:
     start = block[0].address
     count = block[-1].address + block[-1].count - start
@@ -72,7 +82,8 @@ def _read_block(
         return [Reading(spec, None, str(exc)) for spec in block]
 
     if response.isError():
-        if len(block) == 1 or response.exception_code == ExcCodes.DEVICE_BUSY:
+        busy = response.exception_code == ExcCodes.DEVICE_BUSY
+        if len(block) == 1 or busy or not split_refused:
             return [Reading(spec, None, str(response)) for spec in block]
         logger.warning(
             "Inverter refused registers %d-%d as one block, reading the values one by one (%s)",
@@ -80,7 +91,11 @@ def _read_block(
             start + count - 1,
             response,
         )
-        return [reading for spec in block for reading in _read_block(client, [spec], device_id)]
+        return [
+            reading
+            for spec in block
+            for reading in _read_block(client, [spec], device_id, split_refused)
+        ]
 
     words = list(response.registers)
     return [

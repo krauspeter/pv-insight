@@ -8,7 +8,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 **Status:** early. The Modbus connection to the inverter (Sungrow SH10T) is verified with a read-only
-probe. The data logger comes next.
+probe. The data logger stores the first values; it does not survive outages yet.
 
 ## The problem
 
@@ -28,7 +28,7 @@ Assistant, which runs on the platform [`heimserver`](https://github.com/krauspet
 | Version | Feature | Status |
 | --- | --- | --- |
 | – | Read-only Modbus TCP probe | ✅ done |
-| v0.1 | Data logger (every 30 s) | ⏳ next |
+| v0.1 | Data logger (every 30 s) | 🚧 in progress |
 | v0.2 | Grafana dashboards: right now, energy balance, surplus heatmap | ⏳ planned |
 | v0.3 | Demo mode without an inverter | ⏳ planned |
 | v0.4 | Surplus forecast from weather data, simple baseline | ⏳ planned |
@@ -39,7 +39,7 @@ Details and decisions: [roadmap](docs/roadmap.md).
 
 ## Architecture
 
-Target picture; today only the connection from the inverter to the collector exists.
+Target picture; today the part from the inverter to the database exists.
 
 ```
  inverter ──Modbus TCP──► collector ──► database ──► Grafana
@@ -74,7 +74,37 @@ pv-insight probe --host 192.0.2.10
 logger with its raw register words. It reads the serial number only with `--show-serial`; do not
 publish that output.
 
+## Quick start (logger)
+
+The logger is still in development; a ready-made Compose setup follows with v0.1. Start a database
+(needs Docker):
+
+```bash
+docker run -d --name pv-insight-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=pv_insight -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=pv_insight \
+  timescale/timescaledb:2.32.3-pg17
+```
+
+Copy `.env.example` to `.env`, fill in the inverter's address and start the logger. It creates its
+table on its own:
+
+```bash
+set -a; source .env; set +a
+pv-insight logger
+```
+
+Every 30 seconds there is a new row:
+
+```bash
+docker exec pv-insight-db psql -U pv_insight -c "SELECT * FROM measurements ORDER BY time DESC LIMIT 5"
+```
+
+Positive power supplies the house: grid import and battery discharge are positive, feed-in and
+charging are negative. The sign of grid power has not been confirmed on the real inverter yet.
+
 ## Development
+
+The database tests need Docker and are skipped without it.
 
 ```bash
 pip install pre-commit && pre-commit install

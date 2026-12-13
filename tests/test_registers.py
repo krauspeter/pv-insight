@@ -1,6 +1,13 @@
 import pytest
 
-from pv_insight.registers import DEVICE_TYPE, MEASUREMENTS, SERIAL_NUMBER, RegisterSpec, decode
+from pv_insight.registers import (
+    DEVICE_TYPE,
+    MEASUREMENTS,
+    SERIAL_NUMBER,
+    RegisterSpec,
+    decode,
+    to_value,
+)
 from pv_insight.units import combine_u32, registers_to_ascii, to_signed32
 
 
@@ -47,3 +54,24 @@ def test_every_measurement_has_its_own_column() -> None:
     columns = [spec.column for spec in MEASUREMENTS]
     assert None not in columns
     assert len(set(columns)) == len(columns)
+
+
+@pytest.mark.parametrize(
+    ("column", "words", "expected"),
+    [
+        # The inverter sends feed-in as positive; in the glossary feed-in is negative.
+        ("grid_power_w", [1500, 0], -1500),
+        ("grid_power_w", [0xFA24, 0xFFFF], 1500),
+        # The battery already follows the glossary: charging is negative.
+        ("battery_power_w", [0xFA24, 0xFFFF], -1500),
+        ("battery_charge_level_pct", [123], 12.3),
+        ("house_consumption_w", [0xFFFF, 0x7FFF], None),
+        ("grid_power_w", [0xFFFF, 0x7FFF], None),
+        ("grid_power_w", [0, 0], 0),
+    ],
+)
+def test_value_is_converted_to_unit_and_sign_rule(
+    column: str, words: list[int], expected: float | None
+) -> None:
+    (spec,) = [spec for spec in MEASUREMENTS if spec.column == column]
+    assert to_value(spec, words) == expected
