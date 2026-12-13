@@ -55,7 +55,7 @@ MEASUREMENTS: tuple[RegisterSpec, ...] = (
     RegisterSpec(
         "House consumption", 13007, 2, "s32", 1, "W", "house_consumption_w", S32_UNAVAILABLE
     ),
-    # The inverter sends feed-in as positive. Not confirmed on the SH10T yet, see docs/registers.md.
+    # The inverter sends import as negative (checked) and feed-in as positive (not checked yet).
     RegisterSpec("Grid power", 13009, 2, "s32", -1, "W", "grid_power_w", S32_UNAVAILABLE),
     RegisterSpec("Battery charge level", 13022, 1, "u16", 0.1, "%", "battery_charge_level_pct"),
     RegisterSpec(

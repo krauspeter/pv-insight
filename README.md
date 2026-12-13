@@ -100,7 +100,8 @@ docker exec pv-insight-db psql -U pv_insight -c "SELECT * FROM measurements ORDE
 ```
 
 Positive power supplies the house: grid import and battery discharge are positive, feed-in and
-charging are negative. The sign of grid power has not been confirmed on the real inverter yet.
+charging are negative. On the real inverter, only the sign of grid import has been confirmed
+so far.
 
 ## Development
 
