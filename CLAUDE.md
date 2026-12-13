@@ -7,7 +7,8 @@ Guidance for Claude Code when working in this repository.
 `pv-insight` reads a Sungrow hybrid inverter via Modbus TCP, stores the values as time series, shows
 them in Grafana and, later, forecasts the PV surplus from weather data. Results leave the project via
 MQTT and as a Home Assistant package; it does not send notifications to phones itself. In production
-it runs on the platform in the `heimserver` repo. See `README.md` and `docs/adr/`.
+it runs on the platform in the `heimserver` repo. See `README.md`, `docs/adr/`
+and `docs/roadmap.md` (current state, next steps, open questions).
 
 Peter, the author, is an experienced embedded developer (C/C++) learning Python backends and ML.
 Explain new concepts briefly in German, so that Peter can explain them in interviews. Repo content
@@ -18,6 +19,8 @@ Explain new concepts briefly in German, so that Peter can explain them in interv
 - `collector/` – Modbus collector (own Python package)
 - `ml/`, `demo/`, `dashboards/` – planned, see the README in each folder
 - `docs/adr/` – decisions
+- `docs/roadmap.md` – state and next steps; update it after every finished step
+- `docs/registers.md` – what is known about the inverter's registers
 
 ## Commands
 
@@ -31,6 +34,9 @@ pytest
 pre-commit run --all-files
 ```
 
+Local Python is 3.14, CI uses 3.12. Give Peter one command per code block and say clearly which
+commands run on the PC and which on the server.
+
 ## Rules
 
 - Small steps, each with tests. CI must stay green.
@@ -38,5 +44,9 @@ pre-commit run --all-files
 - Never commit secrets; config via `.env`, document new keys in `.env.example`.
 - No personal data or device data in code, tests or demo data: no serial numbers, MAC addresses, real
   IP addresses, postal codes or coordinates. Use placeholders (e.g. `192.0.2.10`).
-- Inverter access is **read-only** (ADR 0001) unless explicitly decided otherwise in an ADR.
+- Private notes (`*-projektstand.md`) are git-ignored. Never copy device or location data from them.
+- Inverter access is **read-only** (ADR 0001) unless explicitly decided otherwise in an ADR. Poll
+  sparingly, never switch port 502 off, and leave port 516 and the installer's gateway alone.
+- Topics listed as open in `docs/roadmap.md` are Peter's decision: ask, do not decide.
+- Say openly what could not be checked.
 - Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`, `test:`).

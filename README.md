@@ -48,7 +48,9 @@ Target picture; today only the connection from the inverter to the collector exi
                                            Home Assistant (repo heimserver)
 ```
 
-Decisions are documented as [Architecture Decision Records](docs/adr/).
+Decisions are documented as [Architecture Decision Records](docs/adr/). Next steps and open questions
+are in the [roadmap](docs/roadmap.md), the state of the Modbus values in
+[registers.md](docs/registers.md).
 
 ## Demo mode
 
