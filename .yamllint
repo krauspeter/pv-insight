@@ -1,0 +1,16 @@
+# yamllint: syntax and style check for workflow and config YAML.
+extends: default
+
+ignore: |
+  .venv/
+  data/
+
+rules:
+  document-start: disable
+  line-length:
+    max: 100
+  truthy:
+    # GitHub Actions uses the key "on:"
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1

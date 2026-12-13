@@ -1,0 +1,33 @@
+# Runs the same checks as the CI before every commit.
+# Uses the tools from the active venv (language: system).
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: ruff check
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format --check
+        entry: ruff format --check
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy
+        entry: mypy collector/src
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: pytest
+        name: pytest
+        entry: pytest -q
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: yamllint
+        name: yamllint
+        entry: yamllint -s
+        language: python
+        additional_dependencies: ["yamllint==1.38.0"]
+        types: [yaml]
