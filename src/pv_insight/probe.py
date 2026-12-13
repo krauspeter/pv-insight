@@ -38,13 +38,14 @@ def run(args: argparse.Namespace) -> int:
         return 2
 
     print("TCP connection established. Reading registers (read-only) ...")
-    print("Signs are shown as the inverter sends them.\n")
+    print("Positive power supplies the house: grid import, battery discharge.\n")
     specs = [DEVICE_TYPE, *MEASUREMENTS]
     try:
-        readings = read_values(client, specs, args.device_id)
+        readings = read_values(client, specs, args.device_id, split_refused=True)
         if args.show_serial:
             # Read on its own, so that no other block ever contains the serial number.
-            readings = read_values(client, [SERIAL_NUMBER], args.device_id) + readings
+            serial = read_values(client, [SERIAL_NUMBER], args.device_id, split_refused=False)
+            readings = serial + readings
     finally:
         client.close()
 
@@ -54,11 +55,8 @@ def run(args: argparse.Namespace) -> int:
         if reading.words is None:
             print(f"  {label:<35} no answer / not supported ({reading.error})")
             continue
-        if not reading.spec.is_available(reading.words):
-            print(f"  {label:<35} {'not available':<14} raw={reading.words}")
-            continue
         print(f"  {label:<35} {decode(reading.spec, reading.words):<14} raw={reading.words}")
-        ok += 1
+        ok += reading.spec.is_available(reading.words)
 
     print(f"\n{ok} of {len(readings)} values read.")
     if ok == 0:

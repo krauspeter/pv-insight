@@ -1,8 +1,9 @@
 # Inverter registers
 
-Input registers (function code 0x04) of the Sungrow SH10T that the probe reads and the logger will
-store. Addresses are 0-based, as used by pymodbus; Sungrow's document counts from 1. In 32-bit values
-the low word comes first.
+Input registers (function code 0x04) of the Sungrow SH10T that the probe reads. The logger stores PV
+power, battery power, house consumption, grid power and battery charge level; the other values follow
+with [#9](https://github.com/krauspeter/pv-insight/issues/9). Addresses are 0-based, as used by
+pymodbus; Sungrow's document counts from 1. In 32-bit values the low word comes first.
 
 The source of truth for addresses, scaling and columns is the register table in
 [`registers.py`](../src/pv_insight/registers.py). This page records where the addresses come from and
@@ -50,11 +51,12 @@ All rows marked "–" come from there. **Not checked on the SH10T yet.**
 - **Feed-in and battery charge** exist twice: in total (used here, so that they match grid power and
   battery power) and only the share from PV (13004, 13005 and 13011, 13012).
 - **Value not available:** some registers answer with a marker instead of an error, 0x7FFFFFFF for
-  13007 and 13009. The probe shows "not available"; the logger must store such a value as empty.
+  13007 and 13009. The probe shows "not available", the logger stores such a value as empty.
+  Whether other registers use a marker too (0xFFFF, 0xFFFFFFFF) has to be checked with the probe.
 
 In the database, positive always means "supplies the house" (see [CONTEXT.md](../CONTEXT.md)). Grid
-power therefore has to be inverted when reading, battery power from 5213 does not. The probe shows
-both as the inverter sends them.
+power is therefore inverted when reading, battery power from 5213 is not. The conversion is part of the
+register table, so probe and logger show the same sign; the probe prints the raw words next to it.
 
 ## To do
 

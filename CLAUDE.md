@@ -18,7 +18,9 @@ Explain new concepts briefly in German, so that Peter can explain them in interv
 
 - `src/pv_insight/` – the Python package; `cli.py` is the command-line program with one subcommand
   per task, e.g. `pv-insight probe`; `registers.py` is the only place that defines registers
-- `tests/` – tests for the package; `simulated_inverter.py` is a Modbus TCP server for tests
+- `tests/` – tests for the package; `simulated_inverter.py` is a Modbus TCP server for tests.
+  Database tests start TimescaleDB in Docker; without Docker they are skipped, in CI they fail
+- `src/pv_insight/migrations/` – numbered SQL scripts; never change a released one, add a new one
 - `ml/`, `demo/`, `dashboards/` – planned, see the README in each folder
 - `docs/adr/` – decisions
 - `docs/roadmap.md` – state and next steps; update it after every finished step

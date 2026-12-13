@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 
-from pv_insight import probe
+from pv_insight import logger, probe
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,6 +16,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     probe.add_arguments(probe_parser)
     probe_parser.set_defaults(run=probe.run)
+
+    logger_parser = subcommands.add_parser(
+        "logger", help="store measurements in the database until stopped (settings: .env.example)"
+    )
+    logger_parser.set_defaults(run=logger.run)
 
     args = parser.parse_args(argv)
     code: int = args.run(args)

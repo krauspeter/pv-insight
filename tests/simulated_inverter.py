@@ -41,12 +41,16 @@ class SimulatedInverter:
         unanswered: set[str] | None = None,
         unknown_addresses: set[int] | None = None,
         refusal: ExcCodes = ExcCodes.ILLEGAL_ADDRESS,
+        answer_delay_s: float = 0,
     ) -> None:
         """`words` and `unanswered` use the column names of the register definition.
 
         `unknown_addresses` are refused as well; use it for registers between the values.
         """
         self._refusal = refusal
+        self._answer_delay_s = answer_delay_s
+        self._parallel_requests = 0
+        self.max_parallel_requests = 0
         self.host = "127.0.0.1"
         self.port = 0  # known once the server is running
         self.requests: list[Request] = []
@@ -94,7 +98,7 @@ class SimulatedInverter:
     async def _start(self) -> ModbusTcpServer:
         registers = SimData(FIRST_ADDRESS, values=self._memory, datatype=DataType.REGISTERS)
         server = ModbusTcpServer(
-            SimDevice(DEVICE_ID, simdata=registers, action=self._refuse_unanswered),
+            SimDevice(DEVICE_ID, simdata=registers, action=self._before_answer),
             address=(self.host, 0),
             ignore_missing_devices=True,  # a wrong device ID gets silence, not an error
             trace_pdu=self._record,
@@ -109,7 +113,7 @@ class SimulatedInverter:
             self.requests.append(Request(pdu.function_code, pdu.address, pdu.count))
         return pdu
 
-    async def _refuse_unanswered(
+    async def _before_answer(
         self,
         function_code: int,
         start_address: int,
@@ -118,6 +122,10 @@ class SimulatedInverter:
         registers: list[int],
         new_values: list[int] | list[bool] | None,
     ) -> ExcCodes | None:
+        self._parallel_requests += 1
+        self.max_parallel_requests = max(self.max_parallel_requests, self._parallel_requests)
+        await asyncio.sleep(self._answer_delay_s)
+        self._parallel_requests -= 1
         if self._unanswered.isdisjoint(range(address, address + count)):
             return None
         return self._refusal
