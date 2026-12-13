@@ -70,7 +70,9 @@ pip install -e ".[dev]"
 pv-insight probe --host 192.0.2.10
 ```
 
-`192.0.2.10` is a placeholder for the inverter's address.
+`192.0.2.10` is a placeholder for the inverter's address. The probe shows every value planned for the
+logger with its raw register words. It reads the serial number only with `--show-serial`; do not
+publish that output.
 
 ## Development
 

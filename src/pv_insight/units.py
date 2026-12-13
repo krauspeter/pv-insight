@@ -14,7 +14,7 @@ def scale_register(raw: int, factor: float) -> float:
 def to_signed16(raw: int) -> int:
     """Interpret an unsigned 16-bit register value as two's complement.
 
-    Needed e.g. for battery power, which is negative while discharging.
+    Needed e.g. for the battery temperature, which can be below zero.
     """
     if not 0 <= raw <= 0xFFFF:
         raise ValueError(f"register value out of 16-bit range: {raw}")

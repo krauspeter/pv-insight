@@ -1,0 +1,123 @@
+"""Simulated inverter: a real Modbus TCP server on localhost, for tests only."""
+
+from __future__ import annotations
+
+import asyncio
+import threading
+from dataclasses import dataclass
+from types import TracebackType
+from typing import Self, cast
+
+from pymodbus.constants import ExcCodes
+from pymodbus.pdu import ModbusPDU
+from pymodbus.server import ModbusTcpServer
+from pymodbus.simulator import DataType, SimData, SimDevice
+
+from pv_insight.registers import MEASUREMENTS, SERIAL_NUMBER
+
+FIRST_ADDRESS = 4989
+LAST_ADDRESS = 13100
+DEVICE_ID = 1
+FAKE_SERIAL = "FAKE-SERIAL"
+
+
+@dataclass(frozen=True)
+class Request:
+    function_code: int
+    address: int
+    count: int
+
+
+class SimulatedInverter:
+    """Answers every register with zero unless told otherwise, and records all requests.
+
+    Use it as a context manager. Values are raw register words, so that a test states
+    exactly what the inverter sends. Addresses come from the register definition.
+    """
+
+    def __init__(
+        self,
+        words: dict[str, list[int]] | None = None,
+        unanswered: set[str] | None = None,
+        unknown_addresses: set[int] | None = None,
+        refusal: ExcCodes = ExcCodes.ILLEGAL_ADDRESS,
+    ) -> None:
+        """`words` and `unanswered` use the column names of the register definition.
+
+        `unknown_addresses` are refused as well; use it for registers between the values.
+        """
+        self._refusal = refusal
+        self.host = "127.0.0.1"
+        self.port = 0  # known once the server is running
+        self.requests: list[Request] = []
+
+        specs = {spec.column: spec for spec in MEASUREMENTS}
+        self._memory = [0] * (LAST_ADDRESS - FIRST_ADDRESS + 1)
+        serial = FAKE_SERIAL.encode().ljust(2 * SERIAL_NUMBER.count, b"\0")
+        self._store(
+            SERIAL_NUMBER.address,
+            [int.from_bytes(serial[i : i + 2], "big") for i in range(0, len(serial), 2)],
+        )
+        for column, values in (words or {}).items():
+            assert len(values) == specs[column].count, f"wrong number of words for {column}"
+            self._store(specs[column].address, values)
+        self._unanswered = {
+            address
+            for column in unanswered or set()
+            for address in range(specs[column].address, specs[column].address + specs[column].count)
+        }
+        self._unanswered |= unknown_addresses or set()
+
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(target=self._loop.run_forever, daemon=True)
+
+    def __enter__(self) -> Self:
+        self._thread.start()
+        self._server = asyncio.run_coroutine_threadsafe(self._start(), self._loop).result(5)
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+        asyncio.run_coroutine_threadsafe(self._server.shutdown(), self._loop).result(5)
+        self._loop.call_soon_threadsafe(self._loop.stop)
+        self._thread.join(5)
+        self._loop.close()
+
+    def _store(self, address: int, words: list[int]) -> None:
+        start = address - FIRST_ADDRESS
+        self._memory[start : start + len(words)] = words
+
+    async def _start(self) -> ModbusTcpServer:
+        registers = SimData(FIRST_ADDRESS, values=self._memory, datatype=DataType.REGISTERS)
+        server = ModbusTcpServer(
+            SimDevice(DEVICE_ID, simdata=registers, action=self._refuse_unanswered),
+            address=(self.host, 0),
+            ignore_missing_devices=True,  # a wrong device ID gets silence, not an error
+            trace_pdu=self._record,
+        )
+        await server.serve_forever(background=True)
+        listener = cast(asyncio.Server, server.transport)
+        self.port = listener.sockets[0].getsockname()[1]
+        return server
+
+    def _record(self, sending: bool, pdu: ModbusPDU) -> ModbusPDU:
+        if not sending:
+            self.requests.append(Request(pdu.function_code, pdu.address, pdu.count))
+        return pdu
+
+    async def _refuse_unanswered(
+        self,
+        function_code: int,
+        start_address: int,
+        address: int,
+        count: int,
+        registers: list[int],
+        new_values: list[int] | list[bool] | None,
+    ) -> ExcCodes | None:
+        if self._unanswered.isdisjoint(range(address, address + count)):
+            return None
+        return self._refusal
