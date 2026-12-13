@@ -25,14 +25,17 @@ Assistant, which runs on the platform [`heimserver`](https://github.com/krauspet
 
 ## Features
 
-| Feature | Status |
-| --- | --- |
-| Read-only Modbus TCP probe | ✅ done |
-| Data logger (every 30–60 s) | ⏳ next |
-| Grafana dashboards: production, consumption, battery, feed-in | ⏳ planned |
-| Demo mode without an inverter | ⏳ planned |
-| Surplus forecast from weather data (ML) | ⏳ planned |
-| Recommendation via MQTT and Home Assistant package | ⏳ planned |
+| Version | Feature | Status |
+| --- | --- | --- |
+| – | Read-only Modbus TCP probe | ✅ done |
+| v0.1 | Data logger (every 30 s) | ⏳ next |
+| v0.2 | Grafana dashboards: right now, energy balance, surplus heatmap | ⏳ planned |
+| v0.3 | Demo mode without an inverter | ⏳ planned |
+| v0.4 | Surplus forecast from weather data, simple baseline | ⏳ planned |
+| v0.5 | Recommendation via MQTT and Home Assistant package | ⏳ planned |
+| v1.0 | ML forecast that beats the baseline | ⏳ planned |
+
+Details and decisions: [roadmap](docs/roadmap.md).
 
 ## Architecture
 

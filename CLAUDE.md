@@ -50,3 +50,17 @@ commands run on the PC and which on the server.
 - Topics listed as open in `docs/roadmap.md` are Peter's decision: ask, do not decide.
 - Say openly what could not be checked.
 - Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`, `test:`).
+
+## Agent skills
+
+### Issue tracker
+
+Specs and tickets live in GitHub Issues of `krauspeter/pv-insight`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, unchanged. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
