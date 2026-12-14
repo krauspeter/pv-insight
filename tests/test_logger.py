@@ -15,6 +15,7 @@ from typing import Any
 import psycopg
 import pytest
 from conftest import DatabaseServer, database_outage, frozen_database
+from heartbeat_receiver import HeartbeatReceiver, ReceivedCall
 from psycopg.rows import dict_row
 from pymodbus.client import ModbusTcpClient
 from simulated_inverter import EXAMPLE_WORDS, SimulatedInverter
@@ -33,6 +34,8 @@ def running_logger(
     database_url: str,
     interval_s: float = 0.2,
     buffer_s: float = 60,
+    heartbeat_url: str = "",
+    heartbeat_interval_s: float = 0.5,
 ) -> Iterator[Callable[[Callable[[], bool]], None]]:
     """Run the logger in a thread; yields a function that waits for a condition."""
     # Cycles this short are only possible because the settings are created directly.
@@ -42,6 +45,8 @@ def running_logger(
         database_url=database_url,
         poll_interval_s=interval_s,
         buffer_s=buffer_s,
+        heartbeat_url=heartbeat_url,
+        heartbeat_interval_s=heartbeat_interval_s,
     )
     stop = threading.Event()
     with ThreadPoolExecutor(1) as executor:
@@ -587,3 +592,122 @@ def test_incomplete_answers_do_not_end_the_logger(
         wait_for(lambda: bool(log_lines(caplog, "Inverter outage")))
         inverter.short_answers = False
         wait_for(lambda: count_rows(database_url) >= 1)
+
+
+def test_heartbeat_is_sent_while_rows_are_stored(
+    database_url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    with (
+        SimulatedInverter(EXAMPLE_WORDS) as inverter,
+        HeartbeatReceiver() as receiver,
+        running_logger(inverter, database_url, heartbeat_url=receiver.url) as wait_for,
+    ):
+        wait_for(lambda: len(receiver.received) >= 3)
+
+    # Nothing but the URL itself: no query, no body
+    assert set(receiver.received) == {ReceivedCall("GET", "/secret-word", 0)}
+    assert "secret-word" not in caplog.text
+
+
+def test_heartbeat_is_not_sent_in_every_cycle(database_url: str) -> None:
+    with (
+        SimulatedInverter() as inverter,
+        HeartbeatReceiver() as receiver,
+        running_logger(
+            inverter, database_url, heartbeat_url=receiver.url, heartbeat_interval_s=60
+        ) as wait_for,
+    ):
+        wait_for(lambda: count_rows(database_url) >= 5 and len(receiver.received) >= 1)
+
+    assert len(receiver.received) == 1
+
+
+def test_no_heartbeat_during_an_inverter_outage(
+    database_url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    with (
+        SimulatedInverter() as inverter,
+        HeartbeatReceiver() as receiver,
+        running_logger(
+            inverter, database_url, heartbeat_url=receiver.url, heartbeat_interval_s=0.1
+        ) as wait_for,
+    ):
+        wait_for(lambda: len(receiver.received) >= 1)
+        inverter.switch_off()
+        wait_for(lambda: bool(log_lines(caplog, "Inverter outage")))
+        time.sleep(0.5)  # a heartbeat for the last row can still be on its way
+        heartbeats_before = len(receiver.received)
+        time.sleep(1)
+        assert len(receiver.received) == heartbeats_before
+
+
+def test_no_heartbeat_while_nothing_is_stored(database_url: str) -> None:
+    with (
+        SimulatedInverter() as inverter,
+        HeartbeatReceiver() as receiver,
+        running_logger(
+            inverter, database_url, heartbeat_url=receiver.url, heartbeat_interval_s=0.1
+        ) as wait_for,
+    ):
+        wait_for(lambda: len(receiver.received) >= 1)
+        with database_outage(database_url):
+            cycles_before = count_cycles(inverter)
+            # A heartbeat for the last row before the outage can still be on its way.
+            wait_for(lambda: count_cycles(inverter) >= cycles_before + 2)
+            heartbeats_before = len(receiver.received)
+            wait_for(lambda: count_cycles(inverter) >= cycles_before + 7)
+            assert len(receiver.received) == heartbeats_before
+        wait_for(lambda: len(receiver.received) > heartbeats_before)
+
+
+def test_unreachable_heartbeat_receiver_changes_nothing_else(
+    database_url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    with HeartbeatReceiver() as receiver:
+        pass  # its port is closed from now on
+    with (
+        SimulatedInverter() as inverter,
+        running_logger(inverter, database_url, heartbeat_url=receiver.url) as wait_for,
+    ):
+        wait_for(lambda: bool(log_lines(caplog, "Heartbeat outage")))
+        rows_before = count_rows(database_url)
+        wait_for(lambda: count_rows(database_url) >= rows_before + 5)
+
+    assert count_rows(database_url) == count_cycles(inverter)
+    assert len(log_lines(caplog, "Heartbeat outage")) == 1
+    assert "secret-word" not in caplog.text
+
+
+def test_slow_heartbeat_receiver_does_not_delay_the_measurements(database_url: str) -> None:
+    with (
+        SimulatedInverter() as inverter,
+        HeartbeatReceiver(answer_delay_s=60) as receiver,
+        running_logger(
+            inverter, database_url, heartbeat_url=receiver.url, heartbeat_interval_s=0.1
+        ) as wait_for,
+    ):
+        wait_for(lambda: len(receiver.received) >= 1)
+        rows_before = count_rows(database_url)
+        wait_for(lambda: count_rows(database_url) >= rows_before + 5)
+        assert len(receiver.received) == 1  # no second call while the first one is waiting
+
+
+def test_failed_heartbeat_is_repeated_with_the_next_row(
+    database_url: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="pv_insight")
+    with (
+        SimulatedInverter() as inverter,
+        HeartbeatReceiver(status=500) as receiver,
+        running_logger(
+            inverter, database_url, heartbeat_url=receiver.url, heartbeat_interval_s=60
+        ) as wait_for,
+    ):
+        wait_for(lambda: len(receiver.received) >= 2)
+        receiver.status = 200
+        wait_for(lambda: bool(log_lines(caplog, "Heartbeat is back")))
+
+    (failure,) = log_lines(caplog, "Heartbeat outage")
+    assert "HTTP status 500" in failure

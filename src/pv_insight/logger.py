@@ -19,6 +19,7 @@ from pymodbus.client import ModbusTcpClient
 
 from pv_insight.buffer import RowBuffer
 from pv_insight.config import ConfigError, Settings, load_settings
+from pv_insight.heartbeat import Heartbeat
 from pv_insight.outage import Outage
 from pv_insight.reader import read_values
 from pv_insight.registers import MEASUREMENTS
@@ -74,13 +75,17 @@ def run_logger(settings: Settings, stop: threading.Event) -> None:
     inverter = InverterReader(settings)
     max_rows = max(1, round(settings.buffer_s / settings.poll_interval_s))
     buffer = RowBuffer(settings.database_url, max_rows)
+    heartbeat = None
+    if settings.heartbeat_url:
+        heartbeat = Heartbeat(settings.heartbeat_url, settings.heartbeat_interval_s)
     log.info("Logger started, reading every %g s", settings.poll_interval_s)
     start = time.monotonic()
     while not stop.is_set():
         row = inverter.read_row()
         if row:
             buffer.add(row)
-        buffer.write()
+        if buffer.write() and heartbeat:
+            heartbeat.rows_stored()
         now = time.monotonic()
         if now - start > settings.poll_interval_s:
             log.warning("Cycle took %.1f s, longer than the interval", now - start)

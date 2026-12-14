@@ -7,7 +7,7 @@ VALID = {
     "INVERTER_HOST": "192.0.2.10",
     "DATABASE_URL": "postgresql://pv_insight:secret-word@db.example:5432/pv_insight",
 }
-OPTIONAL = ("MODBUS_PORT", "MODBUS_DEVICE_ID", "POLL_INTERVAL_SECONDS")
+OPTIONAL = ("MODBUS_PORT", "MODBUS_DEVICE_ID", "POLL_INTERVAL_SECONDS", "HEARTBEAT_URL")
 
 
 def start_logger_with(monkeypatch: pytest.MonkeyPatch, environment: dict[str, str]) -> int:
@@ -25,10 +25,14 @@ def test_defaults_for_optional_settings() -> None:
     assert settings.modbus_port == 502
     assert settings.modbus_device_id == 1
     assert settings.poll_interval_s == 30
+    assert settings.heartbeat_url == ""
 
 
-def test_settings_do_not_reveal_the_database_password() -> None:
-    assert "secret-word" not in repr(load_settings(VALID))
+def test_settings_do_not_reveal_secrets() -> None:
+    settings = load_settings(VALID | {"HEARTBEAT_URL": "https://ping.example/secret-word"})
+
+    assert settings.heartbeat_url == "https://ping.example/secret-word"
+    assert "secret-word" not in repr(settings)
 
 
 def test_all_missing_settings_are_reported_at_once(
@@ -57,6 +61,11 @@ def test_all_missing_settings_are_reported_at_once(
         ("DATABASE_URL", "postgresql://u:p/secret-word@db/x", "DATABASE_URL must look like"),
         ("DATABASE_URL", "postgresql://u:p#secret-word@db/x", "DATABASE_URL must look like"),
         ("DATABASE_URL", "postgresql://u:p@db/x?secret-word=1", "DATABASE_URL must look like"),
+        ("HEARTBEAT_URL", "secret-word", "HEARTBEAT_URL must look like https://"),
+        ("HEARTBEAT_URL", "ftp://ping.example/secret-word", "HEARTBEAT_URL must look like"),
+        ("HEARTBEAT_URL", "https:///secret-word", "HEARTBEAT_URL must look like"),
+        ("HEARTBEAT_URL", "https://ping.example:x/secret-word", "HEARTBEAT_URL must look like"),
+        ("HEARTBEAT_URL", "https://ping.example/secret-word a", "HEARTBEAT_URL must look like"),
     ],
 )
 def test_invalid_setting_stops_the_start(

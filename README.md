@@ -102,6 +102,10 @@ docker exec pv-insight-db psql -U pv_insight -c "SELECT time, pv_power_w, house_
 
 The table also has the MPPT values, battery state, energy counters and the raw register words.
 
+Positive power supplies the house: grid import and battery discharge are positive, feed-in and
+charging are negative. On the real inverter, only the sign of grid import has been confirmed
+so far.
+
 Stop the logger with Ctrl+C; it finishes the current cycle first. If the inverter or the database is
 gone for a while, the logger continues on its own afterwards. Measurements taken without a database
 stay in memory for up to 24 hours and are written later; they are lost if the logger itself ends
@@ -110,9 +114,25 @@ before that. The database has to be there when the logger starts.
 Stopping can take up to a minute if neither the inverter nor the database answers. `docker stop`
 waits only 10 seconds by default, so a container needs a longer `stop_grace_period`.
 
-Positive power supplies the house: grid import and battery discharge are positive, feed-in and
-charging are negative. On the real inverter, only the sign of grid import has been confirmed
-so far.
+### Alert when no data arrives
+
+The logger can tell a monitoring service that measurements are being stored. If it goes silent, the
+service raises the alert. This covers the inverter and the database, but also the whole server and the
+internet connection. Without `HEARTBEAT_URL` nothing is sent. The call contains no measurements; the
+service only sees when it arrives and from which internet address.
+
+With [healthchecks.io](https://healthchecks.io):
+
+1. Create a check with a simple schedule: period 5 minutes, grace time 10 minutes.
+2. Choose how you want to be notified, for example by email or as a push message.
+3. Set its ping URL as `HEARTBEAT_URL` and start the logger again. Treat the URL like a password.
+4. Wait until the check is shown as "up" after the first stored row. A check that has never been
+   called does not raise an alert, and healthchecks.io does not report a mistyped URL as an error.
+5. Test it once: stop the logger and wait for the alert.
+
+The logger calls the URL about every 5 minutes, right after storing a row. The alert comes 15 minutes
+after the last call, so about 10 to 15 minutes after the last row. Set `POLL_INTERVAL_SECONDS` to more
+than a few minutes only together with a longer period.
 
 ## Development
 
