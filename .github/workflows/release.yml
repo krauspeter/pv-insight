@@ -1,0 +1,53 @@
+name: Release
+
+# A tag like v0.1.0 publishes the image ghcr.io/krauspeter/pv-insight:0.1.0, after the same checks
+# as for a pull request. The steps for a release are in the README.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Publish image
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version from the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! grep -qxF "version = \"$version\"" pyproject.toml; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the version in pyproject.toml"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}
+        run: |
+          # A published version never changes.
+          if docker manifest inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error::$IMAGE exists already"
+            exit 1
+          fi
+          docker build --pull --tag "$IMAGE" .
+          docker push "$IMAGE"

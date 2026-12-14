@@ -1,4 +1,4 @@
-"""Simulated inverter: a real Modbus TCP server on localhost, for tests only."""
+"""Simulated inverter: a real Modbus TCP server, for tests only."""
 
 from __future__ import annotations
 
@@ -70,6 +70,8 @@ class SimulatedInverter:
         refusal: ExcCodes = ExcCodes.ILLEGAL_ADDRESS,
         answer_delay_s: float = 0,
         short_answers: bool = False,
+        host: str = "127.0.0.1",
+        port: int = 0,
     ) -> None:
         """`words` and `unanswered` use the column names of the register definition.
 
@@ -81,8 +83,8 @@ class SimulatedInverter:
         self.short_answers = short_answers
         self._parallel_requests = 0
         self.max_parallel_requests = 0
-        self.host = "127.0.0.1"
-        self.port = 0  # known once the server is running
+        self.host = host
+        self.port = port  # 0: a free one, known once the server is running
         self.requests: list[Request] = []
 
         specs = {spec.column: spec for spec in MEASUREMENTS}
@@ -169,3 +171,8 @@ class SimulatedInverter:
         if self._unanswered.isdisjoint(range(address, address + count)):
             return None
         return self._refusal
+
+
+if __name__ == "__main__":  # in a container, see compose.test.yaml
+    with SimulatedInverter(EXAMPLE_WORDS, host="0.0.0.0", port=502):
+        threading.Event().wait()

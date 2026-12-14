@@ -1,0 +1,38 @@
+# Logger and database. Settings come from the file .env, see README.md.
+name: pv-insight
+
+services:
+  database:
+    image: timescale/timescaledb:2.32.3-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pv_insight
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?is missing in .env}
+      POSTGRES_DB: pv_insight
+    # No published port: only the logger can reach the database.
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, because during its first start the server only listens on a local socket.
+      test: pg_isready --host 127.0.0.1 --username pv_insight
+      interval: 5s
+      start_period: 60s
+
+  logger:
+    image: ghcr.io/krauspeter/pv-insight:0.1.0
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    # Time to finish the current cycle and to write the buffered rows
+    stop_grace_period: 90s
+    environment:
+      INVERTER_HOST: ${INVERTER_HOST:?is missing in .env}
+      MODBUS_PORT: ${MODBUS_PORT:-}
+      MODBUS_DEVICE_ID: ${MODBUS_DEVICE_ID:-}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-}
+      DATABASE_URL: postgresql://pv_insight:${DATABASE_PASSWORD}@database:5432/pv_insight
+      HEARTBEAT_URL: ${HEARTBEAT_URL:-}
+
+volumes:
+  database:

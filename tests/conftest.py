@@ -3,21 +3,35 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import time
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 
 import psycopg
 import pytest
 
-IMAGE = "timescale/timescaledb:2.32.3-pg17"
+ROOT = Path(__file__).parent.parent
+
+
+def image_in_compose_file(name: str) -> str:
+    """The exact image from compose.yaml, so that the tests use the same version."""
+    match = re.search(rf"image: (\S*{name}:\S+)", (ROOT / "compose.yaml").read_text("utf-8"))
+    assert match
+    return match[1]
+
+
+DATABASE_IMAGE = image_in_compose_file("timescaledb")
 
 
 def docker(*arguments: str) -> str:
-    result = subprocess.run(["docker", *arguments], capture_output=True, text=True, check=True)
+    result = subprocess.run(
+        ["docker", *arguments], capture_output=True, encoding="utf-8", check=True
+    )
     return result.stdout.strip()
 
 
@@ -28,18 +42,22 @@ class DatabaseServer:
 
 
 @pytest.fixture(scope="session")
-def database_server() -> Iterator[DatabaseServer]:
+def docker_available() -> None:
+    """Skip the test without Docker; in the CI it fails instead."""
     try:
         docker("info")
     except (OSError, subprocess.CalledProcessError):
-        message = "Docker is not available, the database tests need it"
+        message = "Docker is not available, this test needs it"
         if os.environ.get("CI"):
             pytest.fail(message)  # in CI these tests must never be skipped
         pytest.skip(message)
 
+
+@pytest.fixture(scope="session")
+def database_server(docker_available: None) -> Iterator[DatabaseServer]:
     container = docker(
         "run", "--detach", "--rm", "--env", "POSTGRES_PASSWORD=test",
-        "--publish", "127.0.0.1::5432", IMAGE,
+        "--publish", "127.0.0.1::5432", DATABASE_IMAGE,
     )  # fmt: skip
     try:
         address = docker("port", container, "5432/tcp").splitlines()[0]

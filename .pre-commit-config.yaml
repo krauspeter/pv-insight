@@ -21,7 +21,8 @@ repos:
         pass_filenames: false
       - id: pytest
         name: pytest
-        entry: pytest -q
+        # Without the test of the whole stack: it is slow and runs in the CI.
+        entry: pytest -q -m "not compose"
         language: system
         types: [python]
         pass_filenames: false

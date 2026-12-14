@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:  # release.yml runs the same checks
 
 permissions:
   contents: read
@@ -16,7 +17,7 @@ jobs:
   python:
     name: Lint, type check, test
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -38,5 +39,6 @@ jobs:
       - name: Mypy
         run: mypy src
 
+      # Also builds the image and starts the whole stack (tests/test_compose.py)
       - name: Pytest
         run: pytest
