@@ -98,6 +98,10 @@ def _read_block(
         ]
 
     words = list(response.registers)
+    if len(words) != count:
+        client.close()  # whatever else arrives on this connection cannot be trusted
+        error = f"{len(words)} registers instead of {count}"
+        return [Reading(spec, None, error) for spec in block]
     return [
         Reading(spec, words[spec.address - start : spec.address - start + spec.count])
         for spec in block

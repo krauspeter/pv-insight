@@ -8,7 +8,8 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 **Status:** early. The Modbus connection to the inverter (Sungrow SH10T) is verified with a read-only
-probe. The data logger stores all values; it does not survive outages of the database yet.
+probe. The data logger stores all values and survives outages of the inverter and the database; the
+container image is still missing.
 
 ## The problem
 
@@ -100,6 +101,14 @@ docker exec pv-insight-db psql -U pv_insight -c "SELECT time, pv_power_w, house_
 ```
 
 The table also has the MPPT values, battery state, energy counters and the raw register words.
+
+Stop the logger with Ctrl+C; it finishes the current cycle first. If the inverter or the database is
+gone for a while, the logger continues on its own afterwards. Measurements taken without a database
+stay in memory for up to 24 hours and are written later; they are lost if the logger itself ends
+before that. The database has to be there when the logger starts.
+
+Stopping can take up to a minute if neither the inverter nor the database answers. `docker stop`
+waits only 10 seconds by default, so a container needs a longer `stop_grace_period`.
 
 Positive power supplies the house: grid import and battery discharge are positive, feed-in and
 charging are negative. On the real inverter, only the sign of grid import has been confirmed

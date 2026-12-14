@@ -3,15 +3,16 @@ from importlib import resources
 
 import psycopg
 
-from pv_insight.storage import migrate, store_row
+from pv_insight.storage import Row, migrate, store_row
 
 NOON = datetime(2026, 6, 1, 12, 0, tzinfo=UTC)
+ROW = Row(NOON, {"pv_power_w": 4321}, {5016: [4321, 0]})
 
 
 def test_migrations_create_the_schema_once(database_url: str) -> None:
     with psycopg.connect(database_url, autocommit=True) as connection:
         first = migrate(connection)
-        store_row(connection, NOON, {"pv_power_w": 4321}, {5016: [4321, 0]})
+        store_row(connection, ROW)
         second = migrate(connection)
 
         hypertables = connection.execute(
@@ -28,8 +29,8 @@ def test_migrations_create_the_schema_once(database_url: str) -> None:
 def test_second_write_for_the_same_time_creates_no_second_row(database_url: str) -> None:
     with psycopg.connect(database_url, autocommit=True) as connection:
         migrate(connection)
-        store_row(connection, NOON, {"pv_power_w": 4321}, {5016: [4321, 0]})
-        store_row(connection, NOON, {"pv_power_w": 4321}, {5016: [4321, 0]})
+        store_row(connection, ROW)
+        store_row(connection, ROW)
         rows = connection.execute("SELECT time, pv_power_w FROM measurements").fetchall()
 
     assert rows == [(NOON, 4321)]
