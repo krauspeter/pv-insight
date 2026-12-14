@@ -1,0 +1,7 @@
+# Only what the image needs, so that no .env file or private note can get into it.
+*
+!LICENSE
+!pyproject.toml
+!src
+**/__pycache__
+**/*.egg-info

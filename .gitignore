@@ -38,6 +38,7 @@ data/
 *.sqlite3
 *.log
 backups/
+*.dump
 
 # --- Editors / OS ----------------------------------------------------
 .vscode/*

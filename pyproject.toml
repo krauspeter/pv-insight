@@ -40,3 +40,4 @@ untyped_calls_exclude = ["pymodbus"]
 testpaths = ["tests"]
 # Show why tests were skipped (e.g. no Docker for the database tests).
 addopts = "-ra"
+markers = ["compose: starts the whole stack in Docker, takes a few minutes"]

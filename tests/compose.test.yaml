@@ -1,0 +1,11 @@
+# Added to compose.yaml in test_compose.py: the image that the test has built instead of the
+# published one, and a simulated inverter next to the logger.
+services:
+  logger:
+    image: pv-insight:test
+
+  inverter:
+    image: pv-insight:test
+    entrypoint: ["python", "/tests/simulated_inverter.py"]
+    volumes:
+      - ./tests:/tests:ro  # relative to the folder of compose.yaml

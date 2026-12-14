@@ -4,6 +4,11 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # Only the Dockerfile: a new TimescaleDB version in compose.yaml needs an extra step (README).
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
   - package-ecosystem: pip
     directory: /
     schedule:
