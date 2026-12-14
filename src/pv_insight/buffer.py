@@ -37,14 +37,16 @@ class RowBuffer:
             self._dropped += 1
         self._rows.append(row)
 
-    def write(self) -> None:
+    def write(self) -> bool:
         """Try once to store all rows, oldest first; after a failure they stay in the buffer.
+
+        Returns whether rows were stored.
 
         Every database error counts as a failure, not only a lost connection: a database that is
         read-only or being restored recovers as well, and ending the logger would lose the buffer.
         """
         if not self._rows:
-            return
+            return False
         try:
             # A new connection each time, so there is no old one that could be broken. All rows in
             # one transaction, because one commit per row is slow.
@@ -55,8 +57,9 @@ class RowBuffer:
                         store_row(connection, row)
         except psycopg.Error as exc:
             self._outage.failed(" ".join(str(exc).split()))
-            return
+            return False
         dropped = f", {self._dropped} dropped" if self._dropped else ""
         self._outage.worked(f"{len(self._rows)} buffered rows written{dropped}")
         self._rows.clear()
         self._dropped = 0
+        return True

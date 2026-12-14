@@ -55,9 +55,10 @@ Not planned: writing to the inverter, electricity prices, an own app.
 
 ## Next steps
 
-1. Send a heartbeat ([#11](https://github.com/krauspeter/pv-insight/issues/11))
-2. Publish the container image ([#12](https://github.com/krauspeter/pv-insight/issues/12)) and start the
-   logger on the home server
+1. Publish the container image ([#12](https://github.com/krauspeter/pv-insight/issues/12))
+2. Run logger and database in the stack of `heimserver`
+   ([#13](https://github.com/krauspeter/pv-insight/issues/13)) and start them on the home server
+   ([#14](https://github.com/krauspeter/pv-insight/issues/14))
 
 ## Open questions
 

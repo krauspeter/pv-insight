@@ -27,6 +27,8 @@ class Settings:
     poll_interval_s: float = MIN_POLL_INTERVAL_S
     # Fixed, not an environment variable: how long rows are kept without a database
     buffer_s: float = 24 * 60 * 60
+    heartbeat_url: str = field(default="", repr=False)  # works like a password; empty: none
+    heartbeat_interval_s: float = 5 * 60  # fixed as well
 
 
 def load_settings(environment: Mapping[str, str]) -> Settings:
@@ -62,6 +64,11 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
             " with special characters in the password percent-encoded"
         )
 
+    heartbeat_url = environment.get("HEARTBEAT_URL", "").strip()
+    if heartbeat_url and not _is_heartbeat_url(heartbeat_url):
+        # The value is not repeated here either.
+        problems.append("HEARTBEAT_URL must look like https://host/path")
+
     settings = Settings(
         inverter_host=required("INVERTER_HOST"),
         database_url=database_url,
@@ -70,10 +77,22 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
         poll_interval_s=whole_number(
             "POLL_INTERVAL_SECONDS", MIN_POLL_INTERVAL_S, MIN_POLL_INTERVAL_S
         ),
+        heartbeat_url=heartbeat_url,
     )
     if problems:
         raise ConfigError("\n".join(problems))
     return settings
+
+
+def _is_heartbeat_url(text: str) -> bool:
+    if not (text.isascii() and text.isprintable()) or " " in text:
+        return False
+    try:
+        url = urlsplit(text)
+        _ = url.port  # raises an error if it is not a number
+    except ValueError:
+        return False
+    return url.scheme in ("http", "https") and bool(url.hostname)
 
 
 def _is_database_url(text: str) -> bool:
