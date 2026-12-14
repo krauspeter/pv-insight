@@ -69,13 +69,16 @@ class SimulatedInverter:
         unknown_addresses: set[int] | None = None,
         refusal: ExcCodes = ExcCodes.ILLEGAL_ADDRESS,
         answer_delay_s: float = 0,
+        short_answers: bool = False,
     ) -> None:
         """`words` and `unanswered` use the column names of the register definition.
 
         `unknown_addresses` are refused as well; use it for registers between the values.
+        With `short_answers` the last register of every answer is missing.
         """
         self._refusal = refusal
         self._answer_delay_s = answer_delay_s
+        self.short_answers = short_answers
         self._parallel_requests = 0
         self.max_parallel_requests = 0
         self.host = "127.0.0.1"
@@ -104,7 +107,7 @@ class SimulatedInverter:
 
     def __enter__(self) -> Self:
         self._thread.start()
-        self._server = asyncio.run_coroutine_threadsafe(self._start(), self._loop).result(5)
+        self.switch_on()
         return self
 
     def __exit__(
@@ -113,10 +116,18 @@ class SimulatedInverter:
         exc: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        asyncio.run_coroutine_threadsafe(self._server.shutdown(), self._loop).result(5)
+        self.switch_off()
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(5)
         self._loop.close()
+
+    def switch_on(self) -> None:
+        """Start to accept connections, after `switch_off` on the same port as before."""
+        self._server = asyncio.run_coroutine_threadsafe(self._start(), self._loop).result(5)
+
+    def switch_off(self) -> None:
+        """Refuse connections and close the open ones, like an inverter without network."""
+        asyncio.run_coroutine_threadsafe(self._server.shutdown(), self._loop).result(5)
 
     def _store(self, address: int, words: list[int]) -> None:
         start = address - FIRST_ADDRESS
@@ -126,7 +137,7 @@ class SimulatedInverter:
         registers = SimData(FIRST_ADDRESS, values=self._memory, datatype=DataType.REGISTERS)
         server = ModbusTcpServer(
             SimDevice(DEVICE_ID, simdata=registers, action=self._before_answer),
-            address=(self.host, 0),
+            address=(self.host, self.port),
             ignore_missing_devices=True,  # a wrong device ID gets silence, not an error
             trace_pdu=self._record,
         )
@@ -138,6 +149,8 @@ class SimulatedInverter:
     def _record(self, sending: bool, pdu: ModbusPDU) -> ModbusPDU:
         if not sending:
             self.requests.append(Request(pdu.function_code, pdu.address, pdu.count))
+        elif self.short_answers:
+            pdu.registers = pdu.registers[:-1]
         return pdu
 
     async def _before_answer(

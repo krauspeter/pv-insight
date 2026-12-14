@@ -55,9 +55,7 @@ Not planned: writing to the inverter, electricity prices, an own app.
 
 ## Next steps
 
-1. Let the logger survive outages ([#10](https://github.com/krauspeter/pv-insight/issues/10)) and send
-   a heartbeat
-   ([#11](https://github.com/krauspeter/pv-insight/issues/11))
+1. Send a heartbeat ([#11](https://github.com/krauspeter/pv-insight/issues/11))
 2. Publish the container image ([#12](https://github.com/krauspeter/pv-insight/issues/12)) and start the
    logger on the home server
 

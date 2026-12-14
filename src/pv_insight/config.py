@@ -25,6 +25,8 @@ class Settings:
     modbus_port: int = 502
     modbus_device_id: int = 1
     poll_interval_s: float = MIN_POLL_INTERVAL_S
+    # Fixed, not an environment variable: how long rows are kept without a database
+    buffer_s: float = 24 * 60 * 60
 
 
 def load_settings(environment: Mapping[str, str]) -> Settings:

@@ -7,6 +7,8 @@ import subprocess
 import time
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 
 import psycopg
 import pytest
@@ -19,9 +21,14 @@ def docker(*arguments: str) -> str:
     return result.stdout.strip()
 
 
+@dataclass(frozen=True)
+class DatabaseServer:
+    container: str
+    url: str  # without a database name
+
+
 @pytest.fixture(scope="session")
-def database_server() -> Iterator[str]:
-    """Address of the server as a URL without a database name."""
+def database_server() -> Iterator[DatabaseServer]:
     try:
         docker("info")
     except (OSError, subprocess.CalledProcessError):
@@ -38,7 +45,7 @@ def database_server() -> Iterator[str]:
         address = docker("port", container, "5432/tcp").splitlines()[0]
         url = f"postgresql://postgres:test@{address}"
         wait_until_ready(url)
-        yield url
+        yield DatabaseServer(container, url)
     finally:
         docker("rm", "--force", container)
 
@@ -56,9 +63,34 @@ def wait_until_ready(url: str) -> None:
 
 
 @pytest.fixture
-def database_url(database_server: str) -> str:
+def database_url(database_server: DatabaseServer) -> str:
     """URL of a new, empty database."""
     name = f"test_{uuid.uuid4().hex}"
-    with psycopg.connect(f"{database_server}/postgres", autocommit=True) as connection:
+    with psycopg.connect(f"{database_server.url}/postgres", autocommit=True) as connection:
         connection.execute(f"CREATE DATABASE {name}".encode())
-    return f"{database_server}/{name}"
+    return f"{database_server.url}/{name}"
+
+
+@contextmanager
+def database_outage(database_url: str) -> Iterator[None]:
+    """Close all connections to this one database and refuse new ones."""
+    server, name = database_url.rsplit("/", 1)
+    with psycopg.connect(f"{server}/postgres", autocommit=True) as connection:
+        connection.execute(f"ALTER DATABASE {name} ALLOW_CONNECTIONS false".encode())
+        connection.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s", [name]
+        )
+        try:
+            yield
+        finally:
+            connection.execute(f"ALTER DATABASE {name} ALLOW_CONNECTIONS true".encode())
+
+
+@contextmanager
+def frozen_database(server: DatabaseServer) -> Iterator[None]:
+    """The server still accepts connections, but does not answer."""
+    docker("pause", server.container)
+    try:
+        yield
+    finally:
+        docker("unpause", server.container)
