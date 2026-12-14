@@ -39,7 +39,7 @@ SERIAL_NUMBER = RegisterSpec("Serial number", 4989, 10, "ascii")
 
 DEVICE_TYPE = RegisterSpec("Device type code", 4999, 1, "u16")
 
-# Everything the logger will store, sorted by address. Converted values follow the sign rule in
+# Everything the logger stores, sorted by address. Converted values follow the sign rule in
 # CONTEXT.md: positive means "supplies the house".
 MEASUREMENTS: tuple[RegisterSpec, ...] = (
     RegisterSpec("MPPT 1 voltage", 5010, 1, "u16", 0.1, "V", "mppt1_voltage_v"),

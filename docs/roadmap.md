@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-13. Update this file after every finished step.
+As of 2026-12-14. Update this file after every finished step.
 
 ## Goal
 
@@ -32,7 +32,7 @@ The logger comes first on purpose: every day without it is missing in the data.
 | --- | --- |
 | Repo | Own public repo, split from [`heimserver`](https://github.com/krauspeter/heimserver) on 2026-12-13 with the history of `collector/` |
 | Inverter access | Read-only ([ADR 0001](adr/0001-modbus-read-only.md)) |
-| Database | TimescaleDB ([ADR 0002](adr/0002-timescaledb.md)); one row per cycle, one column per value, UTC, missing values stay empty |
+| Database | TimescaleDB ([ADR 0002](adr/0002-timescaledb.md)); one row per cycle, one column per value plus the raw register words, UTC, missing values stay empty |
 | Sampling | Every 30 s, configurable; raw measurements are kept without a time limit |
 | Signs | Positive means "supplies the house" (grid import, battery discharge), see [CONTEXT.md](../CONTEXT.md) |
 | Package | One Python package `pv_insight` with subcommands; ML libraries as an optional extra |
@@ -55,9 +55,8 @@ Not planned: writing to the inverter, electricity prices, an own app.
 
 ## Next steps
 
-1. Extend the logger, which stores the first five values, to the full set
-   ([#9](https://github.com/krauspeter/pv-insight/issues/9)), outages
-   ([#10](https://github.com/krauspeter/pv-insight/issues/10)) and the heartbeat
+1. Let the logger survive outages ([#10](https://github.com/krauspeter/pv-insight/issues/10)) and send
+   a heartbeat
    ([#11](https://github.com/krauspeter/pv-insight/issues/11))
 2. Publish the container image ([#12](https://github.com/krauspeter/pv-insight/issues/12)) and start the
    logger on the home server

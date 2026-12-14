@@ -1,9 +1,8 @@
 # Inverter registers
 
-Input registers (function code 0x04) of the Sungrow SH10T that the probe reads. The logger stores PV
-power, battery power, house consumption, grid power and battery charge level; the other values follow
-with [#9](https://github.com/krauspeter/pv-insight/issues/9). Addresses are 0-based, as used by
-pymodbus; Sungrow's document counts from 1. In 32-bit values the low word comes first.
+Input registers (function code 0x04) of the Sungrow SH10T that the probe reads and the logger
+stores. Addresses are 0-based, as used by pymodbus; Sungrow's document counts from 1. In 32-bit values
+the low word comes first.
 
 The source of truth for addresses, scaling and columns is the register table in
 [`registers.py`](../src/pv_insight/registers.py). This page records where the addresses come from and
@@ -69,6 +68,5 @@ register table, so probe and logger show the same sign; the probe prints the raw
   it, it is not ours to publish.
 - Read the values during the day, while exporting and while charging and discharging the battery, and
   settle the remaining signs ([#16](https://github.com/krauspeter/pv-insight/issues/16)).
-  Until then the logger should store raw values as well, so that nothing is lost
-  ([#9](https://github.com/krauspeter/pv-insight/issues/9)).
+  The logger also stores the raw words of every cycle, so a wrong sign can be corrected later.
 - Decode the operating state (12999) and the remaining bits of the power flow status (13000).

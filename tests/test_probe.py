@@ -5,7 +5,7 @@ import threading
 
 import pytest
 from pymodbus.constants import ExcCodes
-from simulated_inverter import SimulatedInverter
+from simulated_inverter import EXAMPLE_WORDS, SimulatedInverter
 
 from pv_insight.cli import main
 
@@ -24,32 +24,7 @@ def line_for(output: str, address: int) -> str:
 
 
 def test_probe_shows_converted_values_and_raw_words(capsys: pytest.CaptureFixture[str]) -> None:
-    words = {
-        "mppt1_voltage_v": [4001],
-        "mppt1_current_a": [52],
-        "mppt2_voltage_v": [3999],
-        "mppt2_current_a": [48],
-        "pv_power_w": [0x1170, 0x0001],  # low word first: 0x00011170
-        "battery_power_w": [0xFA24, 0xFFFF],
-        "operating_state": [64],
-        "power_flow_status": [13],
-        "pv_yield_today_kwh": [123],
-        "pv_yield_total_kwh": [0x86A0, 0x0001],
-        "house_consumption_w": [0xFFF6, 0xFFFF],
-        "grid_power_w": [0xFF38, 0xFFFF],
-        "battery_charge_level_pct": [875],
-        "battery_state_of_health_pct": [990],
-        "battery_temperature_c": [0xFFDD],
-        "battery_discharge_today_kwh": [31],
-        "battery_discharge_total_kwh": [0x0001, 0x0001],
-        "grid_import_today_kwh": [42],
-        "grid_import_total_kwh": [0x0002, 0x0001],
-        "battery_charge_today_kwh": [53],
-        "battery_charge_total_kwh": [0x0003, 0x0001],
-        "feed_in_today_kwh": [64],
-        "feed_in_total_kwh": [0x0004, 0x0001],
-    }
-    with SimulatedInverter(words) as inverter:
+    with SimulatedInverter(EXAMPLE_WORDS) as inverter:
         code = run_probe(inverter)
 
     output = capsys.readouterr().out
@@ -65,7 +40,7 @@ def test_probe_shows_converted_values_and_raw_words(capsys: pytest.CaptureFixtur
         "Operating state (code) [12999] 64 raw=[64]",
         "Power flow status (bits) [13000] 13 raw=[13]",
         "PV yield today [13001] 12.3 kWh raw=[123]",
-        "PV yield total [13002] 10000.0 kWh raw=[34464, 1]",
+        "PV yield total [13002] 26843545.5 kWh raw=[65535, 4095]",
         "House consumption [13007] -10 W raw=[65526, 65535]",
         "Grid power [13009] 200 W raw=[65336, 65535]",  # the inverter sends import as negative
         "Battery charge level [13022] 87.5 % raw=[875]",
@@ -77,7 +52,7 @@ def test_probe_shows_converted_values_and_raw_words(capsys: pytest.CaptureFixtur
         "Grid import total [13036] 6553.8 kWh raw=[2, 1]",
         "Battery charge today [13039] 5.3 kWh raw=[53]",
         "Battery charge total [13040] 6553.9 kWh raw=[3, 1]",
-        "Feed-in today [13044] 6.4 kWh raw=[64]",
+        "Feed-in today [13044] 6.5 kWh raw=[65]",
         "Feed-in total [13045] 6554.0 kWh raw=[4, 1]",
     ]
 

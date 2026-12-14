@@ -23,20 +23,6 @@ log = logging.getLogger(__name__)
 
 ANSWER_TIMEOUT_S = 5.0
 
-# The other measurements get their columns in issue #9, once #7 has shown which ones answer.
-LOGGED = tuple(
-    spec
-    for spec in MEASUREMENTS
-    if spec.column
-    in {
-        "pv_power_w",
-        "house_consumption_w",
-        "grid_power_w",
-        "battery_power_w",
-        "battery_charge_level_pct",
-    }
-)
-
 
 def run(args: argparse.Namespace) -> int:
     """Entry point of the subcommand: check the settings, then log until stopped."""
@@ -81,7 +67,7 @@ def run_cycle(settings: Settings, connection: psycopg.Connection) -> None:
         settings.inverter_host, port=settings.modbus_port, timeout=ANSWER_TIMEOUT_S, retries=0
     )
     try:
-        readings = read_values(client, LOGGED, settings.modbus_device_id, split_refused=False)
+        readings = read_values(client, MEASUREMENTS, settings.modbus_device_id, split_refused=False)
     finally:
         client.close()
 
@@ -92,7 +78,8 @@ def run_cycle(settings: Settings, connection: psycopg.Connection) -> None:
         return
     if missing:
         log.warning("No value for %s, stored as empty", ", ".join(missing))
-    store_row(connection, measured_at, values)
+    raw_words = {reading.spec.address: reading.words for reading in readings if reading.words}
+    store_row(connection, measured_at, values, raw_words)
 
 
 def next_start(previous: float, now: float, interval: float) -> float:

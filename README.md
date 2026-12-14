@@ -8,7 +8,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 **Status:** early. The Modbus connection to the inverter (Sungrow SH10T) is verified with a read-only
-probe. The data logger stores the first values; it does not survive outages yet.
+probe. The data logger stores all values; it does not survive outages of the database yet.
 
 ## The problem
 
@@ -70,8 +70,8 @@ pip install -e ".[dev]"
 pv-insight probe --host 192.0.2.10
 ```
 
-`192.0.2.10` is a placeholder for the inverter's address. The probe shows every value planned for the
-logger with its raw register words. It reads the serial number only with `--show-serial`; do not
+`192.0.2.10` is a placeholder for the inverter's address. The probe shows every value that the
+logger stores with its raw register words. It reads the serial number only with `--show-serial`; do not
 publish that output.
 
 ## Quick start (logger)
@@ -96,8 +96,10 @@ pv-insight logger
 Every 30 seconds there is a new row:
 
 ```bash
-docker exec pv-insight-db psql -U pv_insight -c "SELECT * FROM measurements ORDER BY time DESC LIMIT 5"
+docker exec pv-insight-db psql -U pv_insight -c "SELECT time, pv_power_w, house_consumption_w, grid_power_w, battery_power_w FROM measurements ORDER BY time DESC LIMIT 5"
 ```
+
+The table also has the MPPT values, battery state, energy counters and the raw register words.
 
 Positive power supplies the house: grid import and battery discharge are positive, feed-in and
 charging are negative. On the real inverter, only the sign of grid import has been confirmed
