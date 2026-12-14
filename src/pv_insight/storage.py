@@ -7,6 +7,7 @@ from datetime import datetime
 from importlib import resources
 
 from psycopg import Connection, sql
+from psycopg.types.json import Jsonb
 
 
 def migrate(connection: Connection) -> list[str]:
@@ -33,18 +34,25 @@ def migrate(connection: Connection) -> list[str]:
     return pending
 
 
-def store_row(connection: Connection, time: datetime, values: Mapping[str, float | None]) -> None:
-    """Store the values of one cycle; `values` maps column names to values.
+def store_row(
+    connection: Connection,
+    time: datetime,
+    values: Mapping[str, float | None],
+    raw_words: Mapping[int, list[int]],
+) -> None:
+    """Store one cycle: `values` by column name, `raw_words` by register address.
+
+    The raw words make it possible to correct a wrong sign or scaling later.
 
     A second write for the same time changes nothing, so it is safe to repeat a write.
     """
-    columns = ["time", *values]
+    row = {"time": time, **values, "raw_words": Jsonb(dict(raw_words))}
     connection.execute(
         sql.SQL(
             "INSERT INTO measurements ({columns}) VALUES ({values}) ON CONFLICT (time) DO NOTHING"
         ).format(
-            columns=sql.SQL(", ").join(map(sql.Identifier, columns)),
-            values=sql.SQL(", ").join([sql.Placeholder()] * len(columns)),
+            columns=sql.SQL(", ").join(map(sql.Identifier, row)),
+            values=sql.SQL(", ").join([sql.Placeholder()] * len(row)),
         ),
-        [time, *values.values()],
+        list(row.values()),
     )

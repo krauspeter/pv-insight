@@ -20,6 +20,33 @@ LAST_ADDRESS = 13100
 DEVICE_ID = 1
 FAKE_SERIAL = "FAKE-SERIAL"
 
+# A different value for every measurement, including negative ones.
+EXAMPLE_WORDS = {
+    "mppt1_voltage_v": [4001],
+    "mppt1_current_a": [52],
+    "mppt2_voltage_v": [3999],
+    "mppt2_current_a": [48],
+    "pv_power_w": [0x1170, 0x0001],  # low word first: 0x00011170
+    "battery_power_w": [0xFA24, 0xFFFF],
+    "operating_state": [64],
+    "power_flow_status": [13],
+    "pv_yield_today_kwh": [123],
+    "pv_yield_total_kwh": [0xFFFF, 0x0FFF],
+    "house_consumption_w": [0xFFF6, 0xFFFF],
+    "grid_power_w": [0xFF38, 0xFFFF],
+    "battery_charge_level_pct": [875],
+    "battery_state_of_health_pct": [990],
+    "battery_temperature_c": [0xFFDD],
+    "battery_discharge_today_kwh": [31],
+    "battery_discharge_total_kwh": [0x0001, 0x0001],
+    "grid_import_today_kwh": [42],
+    "grid_import_total_kwh": [0x0002, 0x0001],
+    "battery_charge_today_kwh": [53],
+    "battery_charge_total_kwh": [0x0003, 0x0001],
+    "feed_in_today_kwh": [65],
+    "feed_in_total_kwh": [0x0004, 0x0001],
+}
+
 
 @dataclass(frozen=True)
 class Request:

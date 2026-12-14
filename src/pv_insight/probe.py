@@ -1,6 +1,6 @@
 """Read-only Modbus TCP probe for the Sungrow hybrid inverter.
 
-Reads every value the logger will store once and prints it with its raw register words, to
+Reads once every value the logger stores and prints it with its raw register words, to
 check which registers the inverter answers and to compare the values with the manufacturer's
 app. It only uses "read input registers" (function code 0x04) - it never writes anything.
 
