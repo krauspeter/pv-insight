@@ -12,6 +12,13 @@ from psycopg.conninfo import conninfo_to_dict
 MIN_POLL_INTERVAL_S = 30  # ADR 0001: poll sparingly
 
 
+# The value itself is never repeated in an error message, because it contains a password.
+DATABASE_URL_FORMAT = (
+    "DATABASE_URL must look like postgresql://user:password@host:5432/name,"
+    " with special characters in the password percent-encoded"
+)
+
+
 class ConfigError(Exception):
     """At least one setting is missing or invalid."""
 
@@ -58,11 +65,7 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
 
     database_url = required("DATABASE_URL")
     if database_url and not _is_database_url(database_url):
-        # The value is not repeated here, because it contains a password.
-        problems.append(
-            "DATABASE_URL must look like postgresql://user:password@host:5432/name,"
-            " with special characters in the password percent-encoded"
-        )
+        problems.append(DATABASE_URL_FORMAT)
 
     heartbeat_url = environment.get("HEARTBEAT_URL", "").strip()
     if heartbeat_url and not _is_heartbeat_url(heartbeat_url):
@@ -82,6 +85,16 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
     if problems:
         raise ConfigError("\n".join(problems))
     return settings
+
+
+def load_database_url(environment: Mapping[str, str]) -> str:
+    """Only `DATABASE_URL`, for commands that do not talk to the inverter."""
+    database_url = environment.get("DATABASE_URL", "").strip()
+    if not database_url:
+        raise ConfigError("DATABASE_URL is missing")
+    if not _is_database_url(database_url):
+        raise ConfigError(DATABASE_URL_FORMAT)
+    return database_url
 
 
 def _is_heartbeat_url(text: str) -> bool:

@@ -28,10 +28,17 @@ def image_in_compose_file(name: str) -> str:
 DATABASE_IMAGE = image_in_compose_file("timescaledb")
 
 
+class DockerError(subprocess.CalledProcessError):
+    """Shows what Docker printed, which `CalledProcessError` leaves out."""
+
+    def __str__(self) -> str:
+        return f"{super().__str__()}\n{self.stderr.strip()}"
+
+
 def docker(*arguments: str) -> str:
-    result = subprocess.run(
-        ["docker", *arguments], capture_output=True, encoding="utf-8", check=True
-    )
+    result = subprocess.run(["docker", *arguments], capture_output=True, encoding="utf-8")
+    if result.returncode:
+        raise DockerError(result.returncode, result.args, result.stdout, result.stderr)
     return result.stdout.strip()
 
 
