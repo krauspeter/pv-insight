@@ -110,7 +110,16 @@ docker compose logs -f logger
 If Docker cannot find the image of the logger, this version is not published yet. Build it yourself:
 `docker build -t ghcr.io/krauspeter/pv-insight:0.1.0 .`
 
-Every 30 seconds there is a new row:
+Every 30 seconds there is a new row. `status` shows the latest one, how many rows the last 24 hours
+have and the longest gap between them. It reads only the database, never the inverter:
+
+```bash
+docker compose exec logger pv-insight status --follow
+```
+
+`--follow` shows it again every 30 seconds until Ctrl+C; without it, the command shows it once and
+ends with exit code 1 if there is no row from the last 2 minutes. For all columns, ask the database
+directly:
 
 ```bash
 docker compose exec database psql -U pv_insight -c "SELECT time, pv_power_w, house_consumption_w, grid_power_w, battery_power_w FROM measurements ORDER BY time DESC LIMIT 5"

@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-14. Update this file after every finished step.
+As of 2026-12-16. Update this file after every finished step.
 
 ## Goal
 
@@ -54,6 +54,9 @@ The logger comes first on purpose: every day without it is missing in the data.
 Not planned: writing to the inverter, electricity prices, an own app.
 
 ## Next steps
+
+`pv-insight status` shows the latest row and the longest gap of the last 24 hours, to watch the
+logger during the acceptance week of v0.1.
 
 1. Publish the container image with the tag `v0.1.0`
 2. Run logger and database in the stack of `heimserver`
