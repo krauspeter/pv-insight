@@ -39,6 +39,18 @@ jobs:
       - name: Mypy
         run: mypy src
 
+      # Docker Hub at times refuses pulls from the shared runner IPs (401 or 429 from
+      # auth.docker.io). Google's mirror serves the same images; Docker falls back to Docker Hub.
+      - name: Pull Docker Hub images through mirror.gcr.io
+        run: |
+          f=/etc/docker/daemon.json
+          { sudo cat "$f" 2>/dev/null || echo '{}'; } \
+            | jq ". + {\"registry-mirrors\": [\"https://mirror.gcr.io\"]}" \
+            | sudo tee "$f.new" >/dev/null
+          sudo mv "$f.new" "$f"
+          sudo systemctl restart docker
+          docker info --format '{{.RegistryConfig.Mirrors}}'
+
       # Also builds the image and starts the whole stack (tests/test_compose.py)
       - name: Pytest
         run: pytest

@@ -1,11 +1,11 @@
 # Image with the command-line program; without arguments it runs the logger.
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /build
 COPY pyproject.toml LICENSE ./
 COPY src ./src
 RUN pip wheel --no-cache-dir --wheel-dir /wheels .
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.source="https://github.com/krauspeter/pv-insight" \
       org.opencontainers.image.description="Data logger for Sungrow SH inverters" \
       org.opencontainers.image.licenses="MIT"
