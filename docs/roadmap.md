@@ -55,13 +55,18 @@ Not planned: writing to the inverter, electricity prices, an own app.
 
 ## Next steps
 
-`pv-insight status` shows the latest row and the longest gap of the last 24 hours, to watch the
-logger during the acceptance week of v0.1.
+Done for v0.1: the image `v0.1.0` is published; logger, database and a nightly local dump are part of
+the stack of `heimserver` ([#13](https://github.com/krauspeter/pv-insight/issues/13)); an encrypted
+copy of the backup goes to Cloudflare R2 ([#15](https://github.com/krauspeter/pv-insight/issues/15)).
 
-1. Publish the container image with the tag `v0.1.0`
-2. Run logger and database in the stack of `heimserver`
-   ([#13](https://github.com/krauspeter/pv-insight/issues/13)) and start them on the home server
-   ([#14](https://github.com/krauspeter/pv-insight/issues/14))
+1. Start logger and database on the home server
+   ([#14](https://github.com/krauspeter/pv-insight/issues/14)): from then on, real data is collected
+2. Acceptance of v0.1 ([#16](https://github.com/krauspeter/pv-insight/issues/16)): one week without a
+   gap over 15 minutes, compare the daily energy with the inverter's counters, check the signs,
+   restore a backup once
+
+`pv-insight status` shows the latest row and the longest gap of the last 24 hours, to watch the
+logger during that week. It came after `v0.1.0`, so on the server it needs a newer image first.
 
 ## Open questions
 
