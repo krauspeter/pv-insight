@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-16. Update this file after every finished step.
+As of 2026-12-17. Update this file after every finished step.
 
 ## Goal
 
@@ -53,15 +53,22 @@ The logger comes first on purpose: every day without it is missing in the data.
 
 Not planned: writing to the inverter, electricity prices, an own app.
 
+## Current state
+
+Version 0.1.0 runs on the home server since 2026-12-16, in the stack of
+[`heimserver`](https://github.com/krauspeter/heimserver). A row arrives every 30 seconds, and
+healthchecks.io raises an alert after 15 minutes without one. The database is saved every night,
+locally and encrypted in Cloudflare R2; a monthly test restores it.
+
 ## Next steps
 
 `pv-insight status` shows the latest row and the longest gap of the last 24 hours, to watch the
 logger during the acceptance week of v0.1.
 
-1. Publish the container image with the tag `v0.1.0`
-2. Run logger and database in the stack of `heimserver`
-   ([#13](https://github.com/krauspeter/pv-insight/issues/13)) and start them on the home server
-   ([#14](https://github.com/krauspeter/pv-insight/issues/14))
+1. Accept v0.1 ([#16](https://github.com/krauspeter/pv-insight/issues/16)), on 2026-12-23 at the
+   earliest: one week without a gap over 15 minutes, daily energy compared with the inverter's
+   counters, the signs checked on the inverter, and the database restored once from a backup
+2. Then v0.2: dashboards
 
 ## Open questions
 
