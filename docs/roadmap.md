@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-16. Update this file after every finished step.
+As of 2026-12-25. Update this file after every finished step.
 
 ## Goal
 
@@ -53,19 +53,27 @@ The logger comes first on purpose: every day without it is missing in the data.
 
 Not planned: writing to the inverter, electricity prices, an own app.
 
+## Current state
+
+Version 0.1.0 runs on the home server since 2026-12-16, in the stack of
+[`heimserver`](https://github.com/krauspeter/heimserver). A row arrives every 30 seconds, and
+healthchecks.io raises an alert after 15 minutes without one. The database is saved every night,
+locally and encrypted in Cloudflare R2; a monthly test restores it.
+
 ## Next steps
 
 `pv-insight status` shows the latest row and the longest gap of the last 24 hours, to watch the
 logger during the acceptance week of v0.1.
 
-1. Publish the container image with the tag `v0.1.0`
-2. Run logger and database in the stack of `heimserver`
-   ([#13](https://github.com/krauspeter/pv-insight/issues/13)) and start them on the home server
-   ([#14](https://github.com/krauspeter/pv-insight/issues/14))
+1. Finish the acceptance of v0.1 ([#16](https://github.com/krauspeter/pv-insight/issues/16)). Passed:
+   one week without a gap, daily energy, signs. Open: the power balance, and a backup from R2 restored
+   on another computer
+2. Then v0.2: dashboards. Import and feed-in must not simply be added up from the power values, see
+   [registers.md](registers.md)
 
 ## Open questions
 
-- v0.1: the signs of battery power and of grid power while feeding in ([registers.md](registers.md))
+- v0.2: at which time the inverter's counters for "today" start again ([registers.md](registers.md))
 - v0.3: format, resolution and period of the historical data from the manufacturer's portal
 - v0.3: usable capacity and maximum charging power of the battery storage
 - v0.4: whether Open-Meteo offers archived forecasts for the period we need

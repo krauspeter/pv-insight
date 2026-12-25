@@ -9,7 +9,7 @@
 
 **Status:** early. The Modbus connection to the inverter (Sungrow SH10T) is verified with a read-only
 probe. The data logger stores all values and survives outages of the inverter and the database. It has
-not run on a real installation yet.
+been running on the author's installation since December 2026; the acceptance of v0.1 is in progress.
 
 ## The problem
 
@@ -128,8 +128,7 @@ docker compose exec database psql -U pv_insight -c "SELECT time, pv_power_w, hou
 The table also has the MPPT values, battery state, energy counters and the raw register words.
 
 Positive power supplies the house: grid import and battery discharge are positive, feed-in and
-charging are negative. On the real inverter, only the sign of grid import has been confirmed
-so far.
+charging are negative. This has been checked on the real inverter.
 
 If the inverter or the database is gone for a while, the logger continues on its own afterwards.
 Measurements taken without a database stay in memory for up to 24 hours and are written later; they
@@ -249,7 +248,7 @@ new package private, so set its visibility to public once, after the very first 
 
 ## In production
 
-The author's instance will run on [`heimserver`](https://github.com/krauspeter/heimserver), a mini PC
+The author's instance runs on [`heimserver`](https://github.com/krauspeter/heimserver), a mini PC
 with Docker, Mosquitto and Home Assistant.
 
 ## License
