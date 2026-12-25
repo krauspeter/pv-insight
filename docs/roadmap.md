@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 2026-12-17. Update this file after every finished step.
+As of 2026-12-25. Update this file after every finished step.
 
 ## Goal
 
@@ -65,14 +65,15 @@ locally and encrypted in Cloudflare R2; a monthly test restores it.
 `pv-insight status` shows the latest row and the longest gap of the last 24 hours, to watch the
 logger during the acceptance week of v0.1.
 
-1. Accept v0.1 ([#16](https://github.com/krauspeter/pv-insight/issues/16)), on 2026-12-23 at the
-   earliest: one week without a gap over 15 minutes, daily energy compared with the inverter's
-   counters, the signs checked on the inverter, and the database restored once from a backup
-2. Then v0.2: dashboards
+1. Finish the acceptance of v0.1 ([#16](https://github.com/krauspeter/pv-insight/issues/16)). Passed:
+   one week without a gap, daily energy, signs. Open: the power balance, and a backup from R2 restored
+   on another computer
+2. Then v0.2: dashboards. Import and feed-in must not simply be added up from the power values, see
+   [registers.md](registers.md)
 
 ## Open questions
 
-- v0.1: the signs of battery power and of grid power while feeding in ([registers.md](registers.md))
+- v0.2: at which time the inverter's counters for "today" start again ([registers.md](registers.md))
 - v0.3: format, resolution and period of the historical data from the manufacturer's portal
 - v0.3: usable capacity and maximum charging power of the battery storage
 - v0.4: whether Open-Meteo offers archived forecasts for the period we need
